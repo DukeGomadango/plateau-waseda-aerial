@@ -95,7 +95,11 @@ def setup_lighting_and_world() -> None:
     output = tree.nodes.new("ShaderNodeOutputWorld")
     bg = tree.nodes.new("ShaderNodeBackground")
     sky = tree.nodes.new("ShaderNodeTexSky")
-    sky.sky_type = "NISHITA"
+    enum_ids = {item.identifier for item in sky.bl_rna.properties["sky_type"].enum_items}
+    if "MULTIPLE_SCATTERING" in enum_ids:
+        sky.sky_type = "MULTIPLE_SCATTERING"
+    elif "NISHITA" in enum_ids:
+        sky.sky_type = "NISHITA"
     sky.sun_elevation = math.radians(28.0)
     sky.sun_rotation = math.radians(40.0)
     bg.inputs["Strength"].default_value = 0.8
