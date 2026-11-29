@@ -120,6 +120,7 @@ def import_plateau_meshes(
     categories = ["bldg", "brid", "wtr"] if skip_tran else ["bldg", "tran", "brid", "wtr"]
     imported_count = 0
     road_z_samples: list[float] = []
+    bldg_z_samples: list[float] = []
 
     for cat in categories:
         cat_dir = gml_dir / "udx" / cat
@@ -168,10 +169,17 @@ def import_plateau_meshes(
 
                     if cat == "tran" and len(obj.data.vertices) > 0:
                         road_z_samples.append(obj.data.vertices[0].co.z)
+                    elif cat == "bldg" and len(obj.data.vertices) > 0:
+                        bldg_z_samples.append(min(v.co.z for v in obj.data.vertices))
 
                 imported_count += 1
 
-    ground_z = float(np.percentile(road_z_samples, 10)) if road_z_samples else 0.0
+    if road_z_samples:
+        ground_z = float(np.percentile(road_z_samples, 10))
+    elif bldg_z_samples:
+        ground_z = float(np.percentile(bldg_z_samples, 15))
+    else:
+        ground_z = 0.0
     print(f"[build_waseda_scene] Estimated ground_z = {ground_z:.2f}m")
     return imported_count, load_gml_mod.DistanceCalc(), ground_z
 
@@ -271,11 +279,11 @@ def setup_world_sky_and_exposure() -> None:
 
 def setup_aerial_camera(frames: int, ground_z: float) -> None:
     """Set up a smooth drone-style flyover camera focused on Waseda campus."""
-    bpy.ops.object.empty_add(type="PLAIN_AXES", location=(0.0, 0.0, ground_z + 12.0))
+    bpy.ops.object.empty_add(type="PLAIN_AXES", location=(0.0, 0.0, ground_z + 25.0))
     target = bpy.context.active_object
     target.name = "WasedaTarget"
 
-    bpy.ops.object.camera_add(location=(-220.0, -240.0, ground_z + 120.0))
+    bpy.ops.object.camera_add(location=(-280.0, -300.0, ground_z + 170.0))
     cam = bpy.context.active_object
     cam.name = "AerialCamera"
     cam.data.lens = 35.0
@@ -288,13 +296,13 @@ def setup_aerial_camera(frames: int, ground_z: float) -> None:
     track.track_axis = "TRACK_NEGATIVE_Z"
     track.up_axis = "UP_Y"
 
-    cam.location = (-220.0, -240.0, ground_z + 120.0)
+    cam.location = (-280.0, -300.0, ground_z + 170.0)
     cam.keyframe_insert(data_path="location", frame=1)
 
-    cam.location = (40.0, -180.0, ground_z + 95.0)
+    cam.location = (40.0, -220.0, ground_z + 145.0)
     cam.keyframe_insert(data_path="location", frame=frames // 2)
 
-    cam.location = (200.0, 60.0, ground_z + 80.0)
+    cam.location = (240.0, 80.0, ground_z + 130.0)
     cam.keyframe_insert(data_path="location", frame=frames)
 
     bpy.context.scene.frame_start = 1
