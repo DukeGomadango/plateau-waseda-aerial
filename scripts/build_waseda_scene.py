@@ -68,6 +68,11 @@ def clear_scene() -> None:
     bpy.ops.object.delete(use_global=False)
 
 
+def get_bsdf_node(nodes: bpy.types.bpy_prop_collection) -> bpy.types.Node | None:
+    """Find the Principled BSDF node regardless of Blender UI locale."""
+    return next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+
+
 def make_principled_material(
     name: str,
     base_color: tuple[float, float, float, float],
@@ -77,7 +82,7 @@ def make_principled_material(
     """Create a Principled BSDF material with given base color and roughness."""
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    bsdf = get_bsdf_node(mat.node_tree.nodes)
     if bsdf is not None:
         bsdf.inputs["Base Color"].default_value = base_color
         bsdf.inputs["Roughness"].default_value = roughness
@@ -222,7 +227,7 @@ def add_gsi_ortho_ground(
         mat.use_nodes = True
         nodes = mat.node_tree.nodes
         links = mat.node_tree.links
-        bsdf = nodes.get("Principled BSDF")
+        bsdf = get_bsdf_node(nodes)
         tex = nodes.new(type="ShaderNodeTexImage")
         tex.image = bpy.data.images.load(str(ortho_image.resolve()))
         tex.extension = "EXTEND"
@@ -278,12 +283,12 @@ def setup_world_sky_and_exposure() -> None:
 
 
 def setup_aerial_camera(frames: int, ground_z: float) -> None:
-    """Set up a smooth drone-style flyover camera focused on Waseda campus."""
-    bpy.ops.object.empty_add(type="PLAIN_AXES", location=(0.0, 0.0, ground_z + 25.0))
+    """Set up a smooth drone-style flyover camera over Takadanobaba and Nishi-Waseda."""
+    bpy.ops.object.empty_add(type="PLAIN_AXES", location=(0.0, -20.0, ground_z + 25.0))
     target = bpy.context.active_object
     target.name = "WasedaTarget"
 
-    bpy.ops.object.camera_add(location=(-280.0, -300.0, ground_z + 170.0))
+    bpy.ops.object.camera_add(location=(-340.0, 160.0, ground_z + 185.0))
     cam = bpy.context.active_object
     cam.name = "AerialCamera"
     cam.data.lens = 35.0
@@ -296,13 +301,13 @@ def setup_aerial_camera(frames: int, ground_z: float) -> None:
     track.track_axis = "TRACK_NEGATIVE_Z"
     track.up_axis = "UP_Y"
 
-    cam.location = (-280.0, -300.0, ground_z + 170.0)
+    cam.location = (-340.0, 160.0, ground_z + 185.0)
     cam.keyframe_insert(data_path="location", frame=1)
 
-    cam.location = (40.0, -220.0, ground_z + 145.0)
+    cam.location = (-80.0, 180.0, ground_z + 150.0)
     cam.keyframe_insert(data_path="location", frame=frames // 2)
 
-    cam.location = (240.0, 80.0, ground_z + 130.0)
+    cam.location = (180.0, 120.0, ground_z + 135.0)
     cam.keyframe_insert(data_path="location", frame=frames)
 
     bpy.context.scene.frame_start = 1
