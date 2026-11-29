@@ -1,0 +1,33 @@
+# Blender files & backups (store large scenes on Google Drive)
+*.blend
+*.blend1
+*.blend2
+
+# 3D city data & textures
+data/
+assets/
+*.gml
+*.fbx
+*.obj
+*.mtl
+*.glb
+*.gltf
+
+# Rendered outputs
+renders/
+output/
+*.png
+*.exr
+*.mp4
+*.mov
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter / OS
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
