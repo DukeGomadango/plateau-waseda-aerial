@@ -59,6 +59,12 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Skip flat road (tran) meshes so GSI orthophoto ground is fully visible.",
     )
+    parser.add_argument(
+        "--cam-elev-offset",
+        type=float,
+        default=0.0,
+        help="Extra height offset (m) added to camera & target for tall skyscraper areas.",
+    )
     return parser.parse_args(argv)
 
 
@@ -282,13 +288,19 @@ def setup_world_sky_and_exposure() -> None:
     scene.view_settings.exposure = -1.8
 
 
-def setup_aerial_camera(frames: int, ground_z: float) -> None:
-    """Set up a smooth drone-style flyover camera over Takadanobaba and Nishi-Waseda."""
-    bpy.ops.object.empty_add(type="PLAIN_AXES", location=(0.0, -20.0, ground_z + 25.0))
+def setup_aerial_camera(
+    frames: int, ground_z: float, elev_offset: float = 0.0
+) -> None:
+    """Set up a smooth drone-style flyover camera over the target area."""
+    bpy.ops.object.empty_add(
+        type="PLAIN_AXES", location=(0.0, -20.0, ground_z + 25.0 + elev_offset * 0.4)
+    )
     target = bpy.context.active_object
     target.name = "WasedaTarget"
 
-    bpy.ops.object.camera_add(location=(-340.0, 160.0, ground_z + 185.0))
+    bpy.ops.object.camera_add(
+        location=(-340.0, 160.0, ground_z + 185.0 + elev_offset)
+    )
     cam = bpy.context.active_object
     cam.name = "AerialCamera"
     cam.data.lens = 35.0
@@ -301,13 +313,13 @@ def setup_aerial_camera(frames: int, ground_z: float) -> None:
     track.track_axis = "TRACK_NEGATIVE_Z"
     track.up_axis = "UP_Y"
 
-    cam.location = (-340.0, 160.0, ground_z + 185.0)
+    cam.location = (-340.0, 160.0, ground_z + 185.0 + elev_offset)
     cam.keyframe_insert(data_path="location", frame=1)
 
-    cam.location = (-80.0, 180.0, ground_z + 150.0)
+    cam.location = (-80.0, 180.0, ground_z + 150.0 + elev_offset)
     cam.keyframe_insert(data_path="location", frame=frames // 2)
 
-    cam.location = (180.0, 120.0, ground_z + 135.0)
+    cam.location = (180.0, 120.0, ground_z + 135.0 + elev_offset)
     cam.keyframe_insert(data_path="location", frame=frames)
 
     bpy.context.scene.frame_start = 1
@@ -344,7 +356,7 @@ def main() -> None:
         dc=dc,
     )
     setup_world_sky_and_exposure()
-    setup_aerial_camera(args.frames, ground_z)
+    setup_aerial_camera(args.frames, ground_z, args.cam_elev_offset)
 
     bpy.ops.file.pack_all()
 
