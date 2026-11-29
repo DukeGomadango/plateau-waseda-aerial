@@ -49,11 +49,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--meshes",
         type=str,
-        default="53394557,53394556,53394546,53394547,53394558",
+        default="53394556,53394546,53394566,53394545,53394557",
     )
-    parser.add_argument("--origin-lat", type=float, default=35.7090)
-    parser.add_argument("--origin-lon", type=float, default=139.7195)
+    parser.add_argument("--origin-lat", type=float, default=35.7095)
+    parser.add_argument("--origin-lon", type=float, default=139.7055)
     parser.add_argument("--frames", type=int, default=150)
+    parser.add_argument(
+        "--no-tran",
+        action="store_true",
+        help="Skip flat road (tran) meshes so GSI orthophoto ground is fully visible.",
+    )
     return parser.parse_args(argv)
 
 
@@ -87,6 +92,7 @@ def import_plateau_meshes(
     mesh_codes: list[str],
     origin_lat: float,
     origin_lon: float,
+    skip_tran: bool = False,
 ) -> tuple[int, Any, float]:
     """Import CityGML meshes and apply category-based materials."""
     addon_parent = str(addon_dir.parent.resolve())
@@ -111,7 +117,7 @@ def import_plateau_meshes(
         "wtr": water_mat,
     }
 
-    categories = ["bldg", "tran", "brid", "wtr"]
+    categories = ["bldg", "brid", "wtr"] if skip_tran else ["bldg", "tran", "brid", "wtr"]
     imported_count = 0
     road_z_samples: list[float] = []
 
@@ -165,7 +171,7 @@ def import_plateau_meshes(
 
                 imported_count += 1
 
-    ground_z = float(np.percentile(road_z_samples, 10)) if road_z_samples else 12.0
+    ground_z = float(np.percentile(road_z_samples, 10)) if road_z_samples else 0.0
     print(f"[build_waseda_scene] Estimated ground_z = {ground_z:.2f}m")
     return imported_count, load_gml_mod.DistanceCalc(), ground_z
 
@@ -185,7 +191,7 @@ def add_gsi_ortho_ground(
 
         x_west, y_north = dc.calc(meta["lat_north"], meta["lon_west"], origin_lat, origin_lon)
         x_east, y_south = dc.calc(meta["lat_south"], meta["lon_east"], origin_lat, origin_lon)
-        z = ground_z - 0.35
+        z = ground_z - 0.05
 
         mesh = bpy.data.meshes.new("GSIOrthoGroundMesh")
         verts = [
@@ -312,6 +318,7 @@ def main() -> None:
         mesh_codes=mesh_codes,
         origin_lat=args.origin_lat,
         origin_lon=args.origin_lon,
+        skip_tran=args.no_tran,
     )
     print(f"[build_waseda_scene] Imported {count} CityGML file(s).")
 
